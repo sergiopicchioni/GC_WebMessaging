@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Genesys WebMessaging - Authenticated</title>
+  <link rel="stylesheet" href="./shared/gc-theme.css" />
+  <style>
+    /* STILI BASE */
+    :root{ 
+      --primary:#2563eb; 
+      --bg-ui:#f8fafc; 
+      --bg-log:#0f172a; 
+      --text-log:#e2e8f0; 
+      --rx:#4ec9b0; 
+      --tx:#569cd6; 
+      --sys:#ffcc00; 
+      --msg-in:#2563eb; 
+      --msg-out:#ffffff; 
+      --card-bg:#ffffff; 
+      --success:#10b981;
+      --error:#ef4444;
+    }
+    body{ 
+      margin:0; 
+      height:100vh; 
+      display:flex; 
+      overflow:hidden; 
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; 
+    }
+    
+    /* UI LEFT */
+    .ui-col{ 
+      width:420px; 
+      background:var(--bg-ui); 
+      display:flex; 
+      flex-direction:column; 
+      border-right:1px solid #ddd; 
+    }
+    .header{ 
+      background:#2c3e50; 
+      color:#fff; 
+      padding:14px; 
+    }
+    .topline{ 
+      display:flex; 
+      justify-content:space-between; 
+      align-items:center; 
+      margin-bottom:10px; 
+    }
+    #status{ 
+      font-size:11px; 
+      font-weight:700; 
+      opacity:.9; 
+      color:#ccc; 
+    }
+    
+    /* AUTH SECTION */
+    .auth-section{
+      background:rgba(255,255,255,.08);
+      border-radius:8px;
+      padding:12px;
+      margin-bottom:12px;
+      border:1px solid rgba(255,255,255,.15);
+    }
+    .auth-status{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      margin-bottom:8px;
+      font-size:12px;
+      font-weight:600;
+    }
+    .auth-indicator{
+      width:10px;
+      height:10px;
+      border-radius:50%;
+      background:#e74c3c;
+    }
+    .auth-indicator.authenticated{
+      background:#27ae60;
+    }
+    .user-info{
+      font-size:11px;
+      color:#ecf0f1;
+      margin-top:6px;
+      padding:6px 10px;
+      background:rgba(0,0,0,.2);
+      border-radius:4px;
+    }
+    
+    .cfg{ 
+      display:flex; 
+      flex-direction:column; 
+      gap:6px; 
+    }
+    .cfg input{ 
+      padding:8px; 
+      border-radius:6px; 
+      border:1px solid rgba(255,255,255,.25); 
+      background:rgba(255,255,255,.10); 
+      color:#fff; 
+      font-size:12px; 
+      outline:none; 
+    }
+    .cfg input::placeholder{
+      color:rgba(255,255,255,.5);
+    }
+    .cfg label{
+      font-size:10px;
+      color:#bdc3c7;
+      margin-bottom:-2px;
+      font-weight:600;
+      text-transform:uppercase;
+      letter-spacing:0.5px;
+    }
+    
+    .btn-row{ 
+      display:flex; 
+      gap:8px; 
+      margin-top:6px; 
+    }
+    .btn{ 
+      border:none; 
+      border-radius:6px; 
+      padding:10px 10px; 
+      cursor:pointer; 
+      font-weight:800; 
+      font-size:12px; 
+      transition:opacity 0.2s;
+    }
+    .btn:hover{
+      opacity:0.9;
+    }
+    .btn:disabled{
+      opacity:0.5;
+      cursor:not-allowed;
+    }
+    
+    #btn-login{
+      flex:1;
+      background:#3498db;
+      color:#fff;
+    }
+    #btn-logout{
+      background:#95a5a6;
+      color:#fff;
+      padding:10px 16px;
+    }
+    #btn-connect{ 
+      flex:1; 
+      background:var(--primary); 
+      color:#fff; 
+    }
+    #btn-reset{ 
+      width:52px; 
+      background:#e74c3c; 
+      color:#fff; 
+    }
+    
+    #chat{ 
+      flex:1; 
+      padding:14px; 
+      overflow-y:auto; 
+      display:flex; 
+      flex-direction:column; 
+      gap:10px; 
+      background:#fff; 
+    }
+    .sys{ 
+      align-self:center; 
+      font-size:11px; 
+      font-style:italic; 
+      color:#888; 
+      background:rgba(0,0,0,.04); 
+      padding:4px 10px; 
+      border-radius:999px; 
+    }
+    .msg{ 
+      padding:10px 14px; 
+      border-radius:16px; 
+      font-size:14px; 
+      max-width:75%; 
+      line-height:1.4; 
+    }
+    .msg-in{ 
+      background:var(--msg-in); 
+      color:#fff; 
+      align-self:flex-start; 
+    }
+    .msg-out{ 
+      background:#e8e8e8; 
+      color:#333; 
+      align-self:flex-end; 
+    }
+    
+    .footer{ 
+      padding:12px; 
+      border-top:1px solid #eee; 
+      background:#fff; 
+      display:flex; 
+      gap:8px; 
+      align-items:center; 
+    }
+    #txt{ 
+      flex:1; 
+      padding:12px 14px; 
+      border-radius:999px; 
+      border:1px solid #ddd; 
+      background:#f6f7f9; 
+      outline:none; 
+      font-size:14px; 
+    }
+    #send{ 
+      width:44px; 
+      height:44px; 
+      border:none; 
+      border-radius:50%; 
+      background:var(--primary); 
+      color:#fff; 
+      font-size:18px; 
+      cursor:pointer; 
+      display:flex; 
+      align-items:center; 
+      justify-content:center; 
+    }
+    
+    /* LOG RIGHT */
+    .log-col{ 
+      flex:1; 
+      background:var(--bg-log); 
+      display:flex; 
+      flex-direction:column; 
+    }
+    .log-header{ 
+      padding:12px 16px; 
+      background:#252526; 
+      color:#ccc; 
+      font-size:12px; 
+      font-weight:600; 
+      border-bottom:1px solid #000; 
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+    }
+    #clearLog{
+      background:rgba(255,255,255,.1);
+      border:none;
+      color:#ccc;
+      padding:6px 12px;
+      border-radius:4px;
+      cursor:pointer;
+      font-size:11px;
+      font-weight:600;
+    }
+    #clearLog:hover{
+      background:rgba(255,255,255,.15);
+    }
+    
+    #logContent{ 
+      flex:1; 
+      overflow-y:auto; 
+      padding:12px; 
+      font-family:'Courier New',monospace; 
+      font-size:12px; 
+      line-height:1.6; 
+      color:var(--text-log); 
+    }
+    .log-entry{ 
+      margin-bottom:10px; 
+      white-space:pre-wrap; 
+      word-wrap:break-word; 
+    }
+    .log-rx{ color:var(--rx); }
+    .log-tx{ color:var(--tx); }
+    .log-sys{ color:var(--sys); }
+    .log-error{ color:var(--error); }
+    .log-success{ color:var(--success); }
+  </style>
+<script type="text/javascript" nonce="00364ba45e47465092a4373d842" src="//injections.adguard.org?ts=1771778931077&amp;type=content-script&amp;dmn=ppl-ai-code-interpreter-files.s3.amazonaws.com&amp;url=https%3A%2F%2Fppl-ai-code-interpreter-files.s3.amazonaws.com%2Fweb%2Fdirect-files%2Fd509fcc76b4862b621ccba916377d8e1%2Fa2d006de-dd26-4f1a-bf47-8bce270a8a62%2F9b39bda9.html%3Fresponse-content-disposition%3Dattachment%253B%2520filename%253Dindex-authenticated.html%253B%2520filename%252A%253DUTF-8%2527%2527index-authenticated.html%26AWSAccessKeyId%3DASIA2F3EMEYE2ZJMYXCS%26Signature%3DZwOtxwkS81TRiAVHVGJRB43Ec%252Fs%253D%26x-amz-security-token%3DIQoJb3JpZ2luX2VjEAEaCXVzLWVhc3QtMSJHMEUCIQDVSxCo3pNS0xtUPhbpI7j1GNMonZRumZIiYn%252B6OEzN7wIgMkx%252FWL%252BKlxtb%252B%252FRT3XwAFNIV7B8%252FpC0PUM%252BFBLoGxf8q%252FAQIyf%252F%252F%252F%252F%252F%252F%252F%252F%252F%252FARABGgw2OTk3NTMzMDk3MDUiDD2jDxtgf4OezNGdxCrQBBQzhV45YOUkADnDARtAP6c3OySdv9rNN%252Bo6fTGQte1jKYVEl6YOeMIBi91Rxt6v9k9HfUum%252BAjLjI0YV46NbQfUX8FLaRdijCkpe0VxADfHMrTw4pUFnkSrYOSNvW207s7iBRvoc9fnzPYZBOSeNv5xX1cY2MiWSflFFyA6FgSuNUebqnLwP9cm%252F6ABRlnibuhNTZreqk5%252BjhBSj6%252BnvmlxhfTIEaEWNZc87nzvEo5MaKzcuwVG9F8HjrD8n%252Fx%252BPeU%252B3%252BlHFXZlVnZ8O113V5155RQ1GdWTcJDY67tXmVMaAF8SRYqkEMzxbjI8%252F2r95%252B3tI9HWMc9VZ0p9kLF3gGM7qUyqLizhL7bxg9z0j0XTgYFlXKS2pZc73K%252BizZLCFLGl6%252FesdyTsfCDM0Kz99abv2M0J3pge5XC9hUJupqKzjq8dyMjpDcf79s5lhu5%252F6pUEGu06i7ZiZa8pzs1UH%252BvGNOyseslPLNbxLbQhB7CJYmuz657pEiZFoY5MXqCdtos9EuIwhHwuOhfGJtaw75LQwN0S204ozAm7hC6gXEk9lOfVbYApXj%252F3kcAP74skMfmc2X80GOiNeLBgo2wFOQjp18uOkkhRuPpV5VZ4VXLIBb%252B4MImo3%252BqYZ%252BT9feBMGYDUW9IUXFHOMYINElLxSOBY8VN2LEzhSfE%252BZfC7ZQeJ9GXjhfsIZK8n4mn%252FJ0%252FG7WMZFkUT6PGYkEREjIJFyhq0mX4Uw0%252FSVCxhAhcsN4F%252BpqNziXAzHQ6ZFSJCgoC5GG8gXShqwiu5bMv3uTmplO8wmtnszAY6mAH1qvyagS2%252FhmlJ9soGH4ntTS4k2VnK%252BzMwCmFqwIlmIMxkRjHgUQUtWqg%252FvUmdQBUaa0n1fSSxAbXg5eR4uqgk341GDQy4w25ioGm8%252BE51Dy9G4tcZ51aIZfb7WeiVrw5hIApHo65alrLUdrhrv6j9KdNhQO9Bw%252FRch1FMzA6W7WHhSdEFjL7o7abiwwVUa6uouuouqCrylg%253D%253D%26Expires%3D1771779861&amp;app=comet.exe&amp;css=3&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1&amp;stealth=1&amp;st-loc&amp;st-dnt"></script></head>
+<body>
+
+  <!-- COLONNA UI (SX) -->
+  <div class="ui-col">
+    <div class="header">
+      <div class="topline">
+        <h3 style="margin:0; font-size:16px;">Genesys Auth Demo</h3>
+        <span id="status">DISCONNECTED</span>
+      </div>
+      
+      <!-- AUTH SECTION -->
+      <div class="auth-section">
+        <div class="auth-status">
+          <div class="auth-indicator" id="authIndicator"></div>
+          <span id="authStatusText">Non autenticato</span>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="btn-login">Login con Okta</button>
+          <button class="btn" id="btn-logout" style="display:none;">Logout</button>
+        </div>
+        <div id="userInfo" class="user-info" style="display:none;"></div>
+      </div>
+      
+      <!-- CONFIG SECTION -->
+      <div class="cfg">
+        <label>Okta Domain</label>
+        <input type="text" id="oktaDomain" placeholder="dev-xxxxx.okta.com" />
+        
+        <label>Okta Client ID</label>
+        <input type="text" id="oktaClientId" placeholder="0oa..." />
+        
+        <label>Genesys Deployment ID</label>
+        <input type="text" id="deploymentId" placeholder="00000000-0000-0000-0000-000000000000" />
+        
+        <label>Genesys Region</label>
+        <input type="text" id="genesysRegion" placeholder="mypurecloud.ie" value="mypurecloud.ie" />
+        
+        <div class="btn-row">
+          <button class="btn" id="btn-connect" disabled>Connetti WebSocket</button>
+          <button class="btn" id="btn-reset">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHAT -->
+    <div id="chat"></div>
+
+    <!-- FOOTER -->
+    <div class="footer">
+      <input type="text" id="txt" placeholder="Scrivi un messaggio..." disabled />
+      <button id="send" disabled>➤</button>
+    </div>
+  </div>
+
+  <!-- COLONNA LOG (DX) -->
+  <div class="log-col">
+    <div class="log-header">
+      <span>WebSocket & API Log</span>
+      <button id="clearLog">Clear Log</button>
+    </div>
+    <div id="logContent"></div>
+  </div>
+
+  <script>
+    // ============================================
+    // GLOBAL STATE
+    // ============================================
+    let ws = null;
+    let sessionToken = null;
+    let genesysJWT = null;
+    let idToken = null;
+    let userProfile = null;
+    
+    // UI Elements
+    const $status = document.getElementById('status');
+    const $chat = document.getElementById('chat');
+    const $txt = document.getElementById('txt');
+    const $send = document.getElementById('send');
+    const $btnConnect = document.getElementById('btn-connect');
+    const $btnReset = document.getElementById('btn-reset');
+    const $btnLogin = document.getElementById('btn-login');
+    const $btnLogout = document.getElementById('btn-logout');
+    const $authIndicator = document.getElementById('authIndicator');
+    const $authStatusText = document.getElementById('authStatusText');
+    const $userInfo = document.getElementById('userInfo');
+    const $logContent = document.getElementById('logContent');
+    const $clearLog = document.getElementById('clearLog');
+    
+    // Config inputs
+    const $oktaDomain = document.getElementById('oktaDomain');
+    const $oktaClientId = document.getElementById('oktaClientId');
+    const $deploymentId = document.getElementById('deploymentId');
+    const $genesysRegion = document.getElementById('genesysRegion');
+
+    // ============================================
+    // OKTA AUTHENTICATION (IMPLICIT FLOW)
+    // ============================================
+    
+    // Generate random state for CSRF protection
+    function generateState() {
+      return 'state-' + Math.random().toString(36).substring(2, 15);
+    }
+    
+    // Generate random nonce
+    function generateNonce() {
+      return 'nonce-' + Math.random().toString(36).substring(2, 15);
+    }
+    
+    // Build Okta authorization URL
+    function buildOktaAuthUrl() {
+      const domain = $oktaDomain.value.trim();
+      const clientId = $oktaClientId.value.trim();
+      
+      if (!domain || !clientId) {
+        logError('Okta domain e Client ID sono richiesti');
+        return null;
+      }
+      
+      const state = generateState();
+      const nonce = generateNonce();
+      
+      // Save state and nonce in sessionStorage for validation
+      sessionStorage.setItem('okta_state', state);
+      sessionStorage.setItem('okta_nonce', nonce);
+      
+      const redirectUri = window.location.origin + window.location.pathname;
+      
+      const params = new URLSearchParams({
+        client_id: clientId,
+        response_type: 'id_token',
+        response_mode: 'fragment',
+        scope: 'openid profile email phone',
+        redirect_uri: redirectUri,
+        state: state,
+        nonce: nonce
+      });
+      
+      return `https://${domain}/oauth2/default/v1/authorize?${params.toString()}`;
+    }
+    
+    // Start Okta login
+    function startOktaLogin() {
+      const authUrl = buildOktaAuthUrl();
+      if (authUrl) {
+        logSys('Redirect a Okta per autenticazione...');
+        window.location.href = authUrl;
+      }
+    }
+    
+    // Parse ID token from URL fragment
+    function parseAuthCallback() {
+      const hash = window.location.hash.substring(1);
+      const params = new URLSearchParams(hash);
+      
+      const idTokenFromUrl = params.get('id_token');
+      const state = params.get('state');
+      
+      if (idTokenFromUrl && state) {
+        // Validate state
+        const savedState = sessionStorage.getItem('okta_state');
+        if (state !== savedState) {
+          logError('State mismatch - possibile CSRF attack');
+          return false;
+        }
+        
+        // Clear URL fragment
+        window.location.hash = '';
+        
+        // Store ID token
+        idToken = idTokenFromUrl;
+        sessionStorage.setItem('okta_id_token', idToken);
+        
+        // Decode and display user info
+        decodeIdToken(idToken);
+        
+        logSuccess('ID Token ricevuto da Okta');
+        updateAuthUI(true);
+        
+        return true;
+      }
+      
+      return false;
+    }
+    
+    // Decode JWT (simple base64 decode, no validation)
+    function decodeIdToken(token) {
+      try {
+        const parts = token.split('.');
+        if (parts.length !== 3) {
+          throw new Error('Invalid JWT format');
+        }
+        
+        const payload = JSON.parse(atob(parts[1]));
+        userProfile = {
+          sub: payload.sub,
+          name: payload.name,
+          email: payload.email,
+          phone: payload.phone_number
+        };
+        
+        logSys('User profile: ' + JSON.stringify(userProfile, null, 2));
+        
+        // Display user info
+        $userInfo.innerHTML = `
+          <div><strong>Nome:</strong> ${userProfile.name || 'N/A'}</div>
+          <div><strong>Email:</strong> ${userProfile.email || 'N/A'}</div>
+          ${userProfile.phone ? `<div><strong>Phone:</strong> ${userProfile.phone}</div>` : ''}
+        `;
+        $userInfo.style.display = 'block';
+        
+      } catch (error) {
+        logError('Errore decodifica ID token: ' + error.message);
+      }
+    }
+    
+    // Exchange ID token for Genesys JWT
+    async function exchangeIdTokenForGenesysJWT() {
+      if (!idToken) {
+        logError('ID Token non disponibile');
+        return false;
+      }
+      
+      const deploymentId = $deploymentId.value.trim();
+      const region = $genesysRegion.value.trim();
+      
+      if (!deploymentId || !region) {
+        logError('Deployment ID e Region sono richiesti');
+        return false;
+      }
+      
+      const apiUrl = `https://api.${region}/api/v2/webdeployments/token/oauthcodegrant/jwtexchange`;
+      const redirectUri = window.location.origin + window.location.pathname;
+      
+      const payload = {
+        deploymentId: deploymentId,
+        oauth: {
+          idToken: idToken
+        },
+        redirectUri: redirectUri
+      };
+      
+      logSys('Chiamata API Genesys per JWT exchange...');
+      logTx('POST ' + apiUrl);
+      logTx(JSON.stringify(payload, null, 2));
+      
+      try {
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Origin': window.location.origin
+          },
+          body: JSON.stringify(payload)
+        });
+        
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(`HTTP ${response.status}: ${errorText}`);
+        }
+        
+        const data = await response.json();
+        logRx('Response: ' + JSON.stringify(data, null, 2));
+        
+        if (data.jwt) {
+          genesysJWT = data.jwt;
+          sessionStorage.setItem('genesys_jwt', genesysJWT);
+          logSuccess('Genesys JWT ottenuto con successo');
+          return true;
+        } else {
+          throw new Error('JWT non presente nella response');
+        }
+        
+      } catch (error) {
+        logError('Errore exchange JWT: ' + error.message);
+        return false;
+      }
+    }
+    
+    // Update auth UI
+    function updateAuthUI(authenticated) {
+      if (authenticated) {
+        $authIndicator.classList.add('authenticated');
+        $authStatusText.textContent = 'Autenticato';
+        $btnLogin.style.display = 'none';
+        $btnLogout.style.display = 'block';
+        $btnConnect.disabled = false;
+      } else {
+        $authIndicator.classList.remove('authenticated');
+        $authStatusText.textContent = 'Non autenticato';
+        $btnLogin.style.display = 'block';
+        $btnLogout.style.display = 'none';
+        $userInfo.style.display = 'none';
+        $btnConnect.disabled = true;
+      }
+    }
+    
+    // Logout
+    function logout() {
+      idToken = null;
+      genesysJWT = null;
+      userProfile = null;
+      sessionStorage.removeItem('okta_id_token');
+      sessionStorage.removeItem('genesys_jwt');
+      updateAuthUI(false);
+      logSys('Logout effettuato');
+      
+      // Disconnect WebSocket if connected
+      if (ws) {
+        ws.close();
+      }
+    }
+
+    // ============================================
+    // WEBSOCKET CONNECTION
+    // ============================================
+    
+    function connectWebSocket() {
+      const region = $genesysRegion.value.trim();
+      const deploymentId = $deploymentId.value.trim();
+      
+      if (!deploymentId || !region) {
+        logError('Deployment ID e Region sono richiesti');
+        return;
+      }
+      
+      if (!genesysJWT) {
+        logError('JWT Genesys non disponibile - effettua login prima');
+        return;
+      }
+      
+      const wsUrl = `wss://webmessaging.${region}/v1?deploymentId=${deploymentId}`;
+      
+      logSys('Connessione WebSocket in corso...');
+      logTx('WS: ' + wsUrl);
+      
+      ws = new WebSocket(wsUrl);
+      
+      ws.onopen = () => {
+        logSuccess('WebSocket connesso');
+        setStatus('CONNECTED', 'var(--success)');
+        
+        // Configure authenticated session
+        configureAuthenticatedSession();
+      };
+      
+      ws.onmessage = (event) => {
+        const msg = JSON.parse(event.data);
+        logRx(JSON.stringify(msg, null, 2));
+        handleWebSocketMessage(msg);
+      };
+      
+      ws.onerror = (error) => {
+        logError('WebSocket error: ' + error.message);
+      };
+      
+      ws.onclose = (event) => {
+        logSys(`WebSocket chiuso (code: ${event.code}, reason: ${event.reason})`);
+        setStatus('DISCONNECTED', '#e74c3c');
+        ws = null;
+        $txt.disabled = true;
+        $send.disabled = true;
+      };
+    }
+    
+    // Configure authenticated session
+    function configureAuthenticatedSession() {
+      if (!sessionToken) {
+        sessionToken = generateUUID();
+      }
+      
+      const configMsg = {
+        action: 'configureAuthenticatedSession',
+        deploymentId: $deploymentId.value.trim(),
+        token: sessionToken,
+        data: {
+          code: genesysJWT
+        }
+      };
+      
+      logTx(JSON.stringify(configMsg, null, 2));
+      ws.send(JSON.stringify(configMsg));
+    }
+    
+    // Handle WebSocket messages
+    function handleWebSocketMessage(msg) {
+      if (msg.class === 'SessionResponse') {
+        logSuccess('Sessione autenticata configurata');
+        addSystemMessage('Sessione autenticata attiva');
+        setStatus('READY', 'var(--success)');
+        $txt.disabled = false;
+        $send.disabled = false;
+      }
+      else if (msg.class === 'StructuredMessage' && msg.body) {
+        if (msg.body.direction === 'Inbound') {
+          // Messaggio inviato da noi (echo)
+        } else if (msg.body.direction === 'Outbound') {
+          // Messaggio dall'agente
+          if (msg.body.text) {
+            addIncomingMessage(msg.body.text);
+          }
+        }
+      }
+      else if (msg.type === 'response' && msg.class === 'StructuredMessageResponse') {
+        // Echo del nostro messaggio
+      }
+      else if (msg.type === 'message' && msg.message?.type === 'Text') {
+        addIncomingMessage(msg.message.text);
+      }
+    }
+    
+    // Send message
+    function sendMessage() {
+      const text = $txt.value.trim();
+      if (!text || !ws || ws.readyState !== WebSocket.OPEN) return;
+      
+      const msgPayload = {
+        action: 'onMessage',
+        token: sessionToken,
+        message: {
+          type: 'Text',
+          text: text
+        }
+      };
+      
+      logTx(JSON.stringify(msgPayload, null, 2));
+      ws.send(JSON.stringify(msgPayload));
+      
+      addOutgoingMessage(text);
+      $txt.value = '';
+    }
+
+    // ============================================
+    // UI HELPERS
+    // ============================================
+    
+    function setStatus(text, color) {
+      $status.textContent = text;
+      $status.style.color = color;
+    }
+    
+    function addSystemMessage(text) {
+      const div = document.createElement('div');
+      div.className = 'sys';
+      div.textContent = text;
+      $chat.appendChild(div);
+      $chat.scrollTop = $chat.scrollHeight;
+    }
+    
+    function addIncomingMessage(text) {
+      const div = document.createElement('div');
+      div.className = 'msg msg-in';
+      div.textContent = text;
+      $chat.appendChild(div);
+      $chat.scrollTop = $chat.scrollHeight;
+    }
+    
+    function addOutgoingMessage(text) {
+      const div = document.createElement('div');
+      div.className = 'msg msg-out';
+      div.textContent = text;
+      $chat.appendChild(div);
+      $chat.scrollTop = $chat.scrollHeight;
+    }
+    
+    function resetAll() {
+      if (ws) ws.close();
+      ws = null;
+      sessionToken = null;
+      $chat.innerHTML = '';
+      $txt.disabled = true;
+      $send.disabled = true;
+      setStatus('DISCONNECTED', '#e74c3c');
+      logSys('Reset completato');
+    }
+    
+    // ============================================
+    // LOGGING
+    // ============================================
+    
+    function addLog(text, cssClass = '') {
+      const div = document.createElement('div');
+      div.className = 'log-entry ' + cssClass;
+      div.textContent = text;
+      $logContent.appendChild(div);
+      $logContent.scrollTop = $logContent.scrollHeight;
+    }
+    
+    function logRx(text) {
+      const timestamp = new Date().toISOString().substring(11, 23);
+      addLog(`[${timestamp}] ⬇ RX\n${text}`, 'log-rx');
+    }
+    
+    function logTx(text) {
+      const timestamp = new Date().toISOString().substring(11, 23);
+      addLog(`[${timestamp}] ⬆ TX\n${text}`, 'log-tx');
+    }
+    
+    function logSys(text) {
+      const timestamp = new Date().toISOString().substring(11, 23);
+      addLog(`[${timestamp}] ℹ ${text}`, 'log-sys');
+    }
+    
+    function logError(text) {
+      const timestamp = new Date().toISOString().substring(11, 23);
+      addLog(`[${timestamp}] ✖ ERROR: ${text}`, 'log-error');
+    }
+    
+    function logSuccess(text) {
+      const timestamp = new Date().toISOString().substring(11, 23);
+      addLog(`[${timestamp}] ✓ ${text}`, 'log-success');
+    }
+    
+    function clearLog() {
+      $logContent.innerHTML = '';
+    }
+    
+    // ============================================
+    // UTILITIES
+    // ============================================
+    
+    function generateUUID() {
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+        const r = Math.random() * 16 | 0;
+        const v = c === 'x' ? r : (r & 0x3 | 0x8);
+        return v.toString(16);
+      });
+    }
+    
+    // ============================================
+    // EVENT LISTENERS
+    // ============================================
+    
+    $btnLogin.addEventListener('click', startOktaLogin);
+    $btnLogout.addEventListener('click', logout);
+    $btnConnect.addEventListener('click', connectWebSocket);
+    $btnReset.addEventListener('click', resetAll);
+    $send.addEventListener('click', sendMessage);
+    $clearLog.addEventListener('click', clearLog);
+    
+    $txt.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        sendMessage();
+      }
+    });
+    
+    // ============================================
+    // INITIALIZATION
+    // ============================================
+    
+    window.addEventListener('load', async () => {
+      logSys('App inizializzata');
+      
+      // Check if returning from Okta
+      const hasAuthCallback = parseAuthCallback();
+      
+      if (hasAuthCallback) {
+        // Exchange ID token for Genesys JWT
+        const success = await exchangeIdTokenForGenesysJWT();
+        if (success) {
+          updateAuthUI(true);
+        }
+      } else {
+        // Check if we have stored tokens
+        const storedIdToken = sessionStorage.getItem('okta_id_token');
+        const storedJWT = sessionStorage.getItem('genesys_jwt');
+        
+        if (storedIdToken && storedJWT) {
+          idToken = storedIdToken;
+          genesysJWT = storedJWT;
+          decodeIdToken(idToken);
+          updateAuthUI(true);
+          logSys('Sessione ripristinata da storage');
+        }
+      }
+      
+      // Load config from localStorage
+      const savedConfig = localStorage.getItem('genesys_auth_config');
+      if (savedConfig) {
+        try {
+          const config = JSON.parse(savedConfig);
+          $oktaDomain.value = config.oktaDomain || '';
+          $oktaClientId.value = config.oktaClientId || '';
+          $deploymentId.value = config.deploymentId || '';
+          $genesysRegion.value = config.genesysRegion || 'mypurecloud.ie';
+          logSys('Configurazione caricata');
+        } catch (e) {
+          logError('Errore caricamento config');
+        }
+      }
+    });
+    
+    // Save config on change
+    function saveConfig() {
+      const config = {
+        oktaDomain: $oktaDomain.value.trim(),
+        oktaClientId: $oktaClientId.value.trim(),
+        deploymentId: $deploymentId.value.trim(),
+        genesysRegion: $genesysRegion.value.trim()
+      };
+      localStorage.setItem('genesys_auth_config', JSON.stringify(config));
+    }
+    
+    $oktaDomain.addEventListener('change', saveConfig);
+    $oktaClientId.addEventListener('change', saveConfig);
+    $deploymentId.addEventListener('change', saveConfig);
+    $genesysRegion.addEventListener('change', saveConfig);
+    
+  </script>
+</body>
+</html>
